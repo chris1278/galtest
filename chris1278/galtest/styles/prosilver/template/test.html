@@ -1,0 +1,59 @@
+{% include 'overall_header.html' %}
+{% INCLUDECSS 'galtest.css' %}
+<form id="testupload" class="test2" method="post" action="{{ U_ACTION }}"enctype="multipart/form-data">
+	<div class="panel test4a">
+		<fieldset>
+			<h2>Test für Multi Upload</h2>
+			<dl class="test3">
+				<dt class="test4">
+					<label>Test für eingabe via text</label>
+					</dt>
+					<dd class="test5">
+						<input type="text" name="text_test" size="20"  maxlength="255" value="">
+					</dd>
+				</dl>
+			<dl class="test3">
+				<dt class="test4">
+					<label>File upload:</label>
+				</dt>
+				<dd class="test5">
+					<input type="hidden" name="MAX_FILE_SIZE" value="{{ MAX_FILE_SIZE }}" >
+					<input class="test6" type="file" name="upload_test[]" multiple=>
+				</dd>
+			</dl>
+		</fieldset>
+	</div>
+	<div class="panel test4b">
+		<fieldset class="submit-buttons">
+			<input class="button1" type="submit" id="submit" name="upload" value="{{ lang('SUBMIT') }}">
+		</fieldset>
+	</div>
+
+
+	<div class="panel test4c">
+		<fieldset>
+			<h2>Ausgabe der Meldungen</h2>
+				<div class="t_message">{{ TEST }}</div>
+		</fieldset>
+	</div>
+	<div class="panel test4c">
+	<h2>Auflistung der Dateien im Temporären Verzeichnis</h2>
+		{{ INDEX_TEMP_DIR }}
+		<fieldset class="submit-buttons">
+			<input class="button1" type="submit" id="submit" name="del_temp_files" value="Temporäre Dateien löschen">
+		</fieldset>
+	</div>
+
+	<div class="panel test4c">
+		<h2>Auflistung der Dateien im Finalem Verzeichnis</h2>
+		{{ INDEX_FINAL_DIR }}
+		<fieldset class="submit-buttons">
+			<input class="button1" type="submit" id="submit" name="del_final_files" value="Finale Dateien löschen">
+		</fieldset>
+	</div>
+</form>
+
+
+
+
+{% include 'overall_footer.html' %}

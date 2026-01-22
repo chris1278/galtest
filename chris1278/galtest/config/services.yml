@@ -1,0 +1,25 @@
+services:
+    chris1278.galtest.core.file_manager:
+        class: chris1278\galtest\core\file_manager
+        arguments:
+            - '@config'
+            - '@files.factory'
+            - '@filesystem'
+            - '%core.root_path%'
+
+    chris1278.galtest.controller:
+        class: chris1278\galtest\controller\galtest
+        arguments:
+            - '@config'
+            - '@request'
+            - '@template'
+            - '@controller.helper'
+            - '@language'
+            - '%core.root_path%'
+            - '%core.php_ext%'
+            - '@chris1278.gallery.core.file_manager'
+            - '@files.factory'
+            - '@filesystem'
+            - '@php_ini'
+            - '@plupload'
+          

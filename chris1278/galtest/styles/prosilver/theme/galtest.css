@@ -1,0 +1,25 @@
+.t_message {
+	text-align: center;
+	font-size: 12px;
+	font-weight: bold;
+	padding: 10px;
+}
+
+.test2 {
+	border: 2px solid #000;
+	border-radius: 7px;
+	margin: 10px 0px;
+	padding: 10px;
+}
+
+.test3 {
+	padding: 10px;
+	border: 1px solid;
+	margin: 10px;
+	border-radius: 7px;
+	font-size: 12px;
+}
+
+.test4a, .test4b, .test4c {
+	border: 1px solid #000;
+}

@@ -1,0 +1,35 @@
+{
+    "name": "chris1278/galtest",
+    "type": "phpbb-extension",
+    "description": "Diese Extension dient nur zu testzwecken wegen mult file upload.",
+    "homepage": "https://christian-esch.de",
+    "version": "Beta_3",
+    "time": "2025-08-24",
+    "license": "GPL-2.0-only",
+    "authors": [
+        {
+            "name": "Chris1278",
+            "email": "smilie-man@gmx.de",
+            "homepage": "https://christian-esch.de",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": ">=8.1.0,<8.5.0@dev",
+        "phpbb/phpbb": ">=3.3.0,<4.1.0@dev",
+        "composer/installers": "~1.0.0"
+    },
+    "extra": {
+        "display-name": "uploadtest",
+        "lang-min-ver": "1.0.0",
+        "soft-require": {
+            "phpbb/phpbb": ">=3.3.0,<4.1.0@dev"
+        },
+        "version-check": {
+            "host": "www.phpbb.com",
+            "directory": "/customise/db/extension/simple_gallery",
+            "filename": "version_check",
+            "ssl": true
+        }
+    }
+}
