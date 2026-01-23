@@ -3,7 +3,7 @@
     "type": "phpbb-extension",
     "description": "Diese Extension dient nur zu testzwecken wegen mult file upload.",
     "homepage": "https://christian-esch.de",
-    "version": "Beta_3",
+    "version": "Beta_4",
     "time": "2025-08-24",
     "license": "GPL-2.0-only",
     "authors": [

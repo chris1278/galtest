@@ -17,7 +17,7 @@ services:
             - '@language'
             - '%core.root_path%'
             - '%core.php_ext%'
-            - '@chris1278.gallery.core.file_manager'
+            - '@chris1278.galtest.core.file_manager'
             - '@files.factory'
             - '@filesystem'
             - '@php_ini'
