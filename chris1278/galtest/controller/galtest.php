@@ -82,7 +82,7 @@ class galtest
 		$php_ini_max_file_size  =  ini_parse_quantity($this->php_ini->getString('upload_max_filesize'));
 
 		//Hier wird gegen geprüft. Wenn die ACP Grösse die php.ini grösse übersteigt wird die php.ini grösse genutzt
-		$this->allowed_filesize = ($max_size > $php_ini_max_file_size) ? $php_ini_max_file_size : $max_size;
+		$this->allowed_filesize  = ($max_size > $php_ini_max_file_size) ? $php_ini_max_file_size : $max_size;
 
 		//Hier die Parameter wegen pixel Mus aus dem ACP übernommen werden
 
@@ -165,6 +165,7 @@ class galtest
 
 		if ($this->request->is_set_post('upload'))
 		{
+			$filesize = get_formatted_filesize(!empty($this->config['sg_max_file_size']) ? $this->config['sg_max_file_size'] : 0, false, ['mb', 'kb', 'b']);
 			//Hier erstellen wir ein Multi array wo die Dateien und Informationen gespeichert werden
 			$uploads		= $this->request->variable('upload_test', ['name'=> ['' => ''], 'full_path' => ['' => ''], 'type' => ['' => ''], 'tmp_name' => ['' => ''], 'error' =>  ['' => ''], 'size' => ['' => '']], true, \phpbb\request\request_interface::FILES);
 
@@ -172,7 +173,7 @@ class galtest
 			$file_count		= !empty($uploads['name']) ? count($uploads['name']) : 0;
 
 			//Hier prüfen wir zu erst gegen die Anzahl der Dateien die versucht werden hochzuladen
-			if ($file_count < $this->allowed_total)
+			if ($file_count <= $this->allowed_total)
 			{
 				//Hier legen wir das Tempräre Verzeichnis fest
 				$temp_dir				= $this->root_path . 'images/gallery/temp/';
@@ -215,9 +216,6 @@ class galtest
 						* in  ein temporäres verzeichnis.
 						*/
 
-
-
-
 						//Hier laden wir in das Remp Verzeichnis die Datei im Original hoch mit einem gehashten namen zwecks nachfolgenden prüfungen
 						move_uploaded_file($upload_ready[$i]['tmp_name'], $temp_dir . $hash_filename);
 
@@ -229,6 +227,11 @@ class galtest
 							$check_error[]	= 'Das Bild ' . $original_filename . ' überschreitet die erlaubte Größe. Erlaubte Größe ist: ' . $this->max_width .'px Breit und ' . $this->max_height . 'px hoch. Das Bild wurde nicht hochgeladen';
 						}
 
+						//Hier prüfen wir ob die Datei zu groß ist als erlaubt
+						if ($this->allowed_filesize <= filesize($temp_dir . $hash_filename))
+						{
+							$check_error[]	= 'Das Bild ' . $original_filename . ' überschreitet die erlaubte Datei-Größe. Erlaubte Größe ist: ' . $this->allowed_filesize . ' ' . $filesize['si_identifier'];
+						}
 
 						//Hier erfolgt die Prüfung auf verbotenen conten. Falls jemand auf die idee kommen sollte eine script datei oder so als bild zu tarnen
 						$forbiden = ['body', 'head', 'html', 'img', 'plaintext', 'a href', 'pre', 'script', 'table', 'title'];
@@ -249,6 +252,11 @@ class galtest
 							{
 								$check_error[] = '';
 							}
+						}
+
+						if (!exif_imagetype($temp_dir . $hash_filename))
+						{
+							$check_error[]	= 'Die Datei: ' . $original_filename . ' wurde nicht hochgeladen weil der Datei kein gbültiges Bildformat hat.';
 						}
 
 						//Hier prüfen wir auf die erlaubten dateiendungen
@@ -338,7 +346,7 @@ class galtest
 
 		$this->template->assign_vars([
 			//hier geben wir die Maximale dateigrösse an entweder im acp erlaubt maximal jedoch die php.ini wert
-			'MAX_FILE_SIZE'				=> '30000000', //$this->allowed_filesize,
+			'MAX_FILE_SIZE'				=> $this->allowed_filesize,
 			'TEST' 						=> !empty($messages) ? implode('<br>', $messages) : 'Keine Meldung Vorhanden!',
 			'INDEX_TEMP_DIR'			=> implode('<br>', scandir($this->root_path . 'images/gallery/temp')),
 			'INDEX_FINAL_DIR'			=> implode('<br>', scandir($this->root_path . 'images/gallery/test')),
