@@ -1,8 +1,0 @@
-chris1278_galtest_test:
-    path: /galtest
-    defaults:
-        _controller: 'chris1278.galtest.controller:test'
-chris1278_galtest_test_1:
-    path: /galtest.php
-    defaults:
-        _controller: 'chris1278.galtest.controller:test_redirect'
