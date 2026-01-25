@@ -30,6 +30,14 @@
 
 		<dl class="test3">
 			<dt class="test4">
+				<label>Minimale Breite des Bildes in pixel:</label>
+		</dt>
+			<dd class="test5">
+				<input type="text" name="sg_min_width" min="0" value="{{ SG_MIN_WIDTH }}">
+			</dd>
+		</dl>
+				<dl class="test3">
+			<dt class="test4">
 				<label>Maximal Breite des Bildes in pixel:</label>
 		</dt>
 			<dd class="test5">
@@ -37,6 +45,14 @@
 			</dd>
 		</dl>
 
+		<dl class="test3">
+			<dt class="test4">
+				<label>Minimale Höhe des Bildes in pixel:</label>
+		</dt>
+			<dd class="test5">
+				<input type="text" name="sg_min_height" min="0" value="{{ SG_MIN_HEIGHT }}">
+			</dd>
+		</dl>
 		<dl class="test3">
 			<dt class="test4">
 				<label>Maximal Höhe des Bildes in pixel:</label>
@@ -142,15 +158,7 @@
 				<div class="t_message">{{ TEST }}</div>
 		</fieldset>
 	</div>
-	<div class="panel test4c">
-	<h2>Auflistung der Dateien im Temporären Verzeichnis</h2>
-		{{ INDEX_TEMP_DIR }}
-		<fieldset class="submit-buttons">
-			<input class="button1" type="submit" id="submit" name="del_temp_files" value="Temporäre Dateien löschen">
-		</fieldset>
-	</div>
-
-	<div class="panel test4c">
+		<div class="panel test4c">
 		<h2>Auflistung der Dateien im Finalem Verzeichnis</h2>
 		{{ INDEX_FINAL_DIR }}
 		<fieldset class="submit-buttons">

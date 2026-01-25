@@ -23,7 +23,6 @@ class galtest
 	protected $files_factory;
 	protected $filesystem;
 	protected $php_ini;
-	protected $plupload;
 
 
 	public function __construct(
@@ -37,8 +36,7 @@ class galtest
 		$sg_filemanager,
 		\phpbb\files\factory $files_factory,
 		\phpbb\filesystem\filesystem_interface $filesystem,
-		$php_ini,
-		\phpbb\plupload\plupload $plupload,
+		$php_ini
 
 	)
 	{
@@ -52,9 +50,9 @@ class galtest
 		$this->sg_filemanager	= $sg_filemanager;
 		$this->files_factory	= $files_factory;
 		$this->filesystem		= $filesystem;
-		$this->error_prefix 	= '';
+
 		$this->php_ini			= $php_ini;
-		$this->plupload 		= $plupload;
+
 	}
 
 	public function set_options()
@@ -86,30 +84,23 @@ class galtest
 
 		//Hier die Parameter wegen pixel Mus aus dem ACP übernommen werden
 
-		$this->max_width 	= $this->config['sg_max_width']; // Maximale erlaubte Breite
-		$this->max_height = $this->config['sg_max_height']; // Maximale erlaubte Höhe
+		$this->min_width		= $this->config['sg_min_width'];
+		$this->max_width 		= $this->config['sg_max_width']; // Maximale erlaubte Breite
+		$this->min_height		= $this->config['sg_min_height'];
+		$this->max_height 		= $this->config['sg_max_height']; // Maximale erlaubte Höhe
+		$this->sg_upload		= $this->files_factory->get('upload');
+		$this->sg_filespec		= $this->files_factory->get('filespec');
+
+		if (!is_dir($this->root_path . 'images/gallery/test'))
+		{
+			$this->filesystem->mkdir($this->root_path . 'images/gallery/test');
+		}
 	}
 
 	public function test()
 	{
 		$this->set_options();
-		//Hier erstellen wir ein Temporäres zielverzeichnis zum speichern der dateinamen nach der prüfung pfrüfung wird im finale gelöscht der code schnipsel
-		if (!is_dir($this->root_path . 'images/gallery/test'))
-		{
-			$this->filesystem->mkdir($this->root_path . 'images/gallery/test');
-		}
 
-		//Hier erstellen wir ein Temporäres verzeichnis zum zwischenspeichern der dateinamen zur pfrüfung
-		if (!is_dir($this->root_path . 'images/gallery/temp'))
-		{
-			$this->filesystem->mkdir($this->root_path . 'images/gallery/temp');
-		}
-
-		//Hier setzen wir ein Paar Arrays bzw. String Variablen
-
-		//Wir starten den Ablauf des Hochladens
-
-		$add_form_key	= 'chris1278_galtest';
 		if ($this->request->is_set_post('submit'))
 		{
 
@@ -136,7 +127,9 @@ class galtest
 			$this->config->set('sg_allowed_webp', 				$this->request->variable('sg_allowed_webp', 0));
 			$this->config->set('sg_allowed_avif', 				$this->request->variable('sg_allowed_avif', 0));
 			$this->config->set('sg_max_pics_pro_upload', 		$this->request->variable('sg_max_pics_pro_upload', ''));
+			$this->config->set('sg_min_height', 				$this->request->variable('sg_min_height', ''));
 			$this->config->set('sg_max_height', 				$this->request->variable('sg_max_height', ''));
+			$this->config->set('sg_min_width', 					$this->request->variable('sg_min_width', ''));
 			$this->config->set('sg_max_width', 					$this->request->variable('sg_max_width', ''));
 
 
@@ -146,7 +139,9 @@ class galtest
 
 		$this->template->assign_vars([
 			'SG_MAX_FILE_SIZE'				=> $filesize['value'],
+			'SG_MIN_HEIGHT'					=> $this->config['sg_min_height'],
 			'SG_MAX_HEIGHT'					=> $this->config['sg_max_height'],
+			'SG_MIN_WIDTH'					=> $this->config['sg_min_width'],
 			'SG_MAX_WIDTH'					=> $this->config['sg_max_width'],
 			'SG_UNIT_SELECT'				=> $filesize['si_identifier'],
 			'SG_MAX_PICS_PRO_UPLOAD'		=> $this->config['sg_max_pics_pro_upload'],
@@ -159,9 +154,9 @@ class galtest
 
 		]);
 
-		$check_error	= [];
-		$ready          = [];
-		$check			= [];
+		$error	= [];
+		$ready	= [];
+
 
 		if ($this->request->is_set_post('upload'))
 		{
@@ -174,8 +169,8 @@ class galtest
 			//Hier prüfen wir zu erst gegen die Anzahl der Dateien die versucht werden hochzuladen
 			if ($file_count < $this->allowed_total)
 			{
-				//Hier legen wir das Tempräre Verzeichnis fest
-				$temp_dir				= $this->root_path . 'images/gallery/temp/';
+				//hier setzen wir den error prefix
+				$this->sg_upload->set_error_prefix('SG_ERROR_');
 
 				//Hier setzen wir bei jedem durchlauf eine von den Dateien in ein Array um es abzuarbeiten und wir zählen für den eintrag einfach +1 hoch beginnend bei 0
 				for ($i = 0; $i < $file_count; $i++)
@@ -194,94 +189,53 @@ class galtest
 					* Es werden da einfach nur die Standardwerte geprüft die php während des uploads in den error teil des file arrays schreibt
 					* Anhand der Zahlen wird eine entsprechende meldung ausgegeben.
 					*/
-					$check_error[]	=  $this->sg_assign_internal_error($uploads['error'][$i], $uploads['name'][$i]);
+					$error[]	=  'Servermeldung: ' . $this->sg_upload->assign_internal_error($uploads['error'][$i]);
 
-					//Hier setzen wir den Original Dateinamen in einen String
-					$original_filename		= $uploads['name'][$i];
 
-					//Hier setzen wir einen Hashwert und den Dateinamen welchen wir in das Temp Verzeichnis hochladen damit wir nachfolgende prüfungen machen können
-					$hash_filename			= hash('crc32', $uploads['name'][$i]) . '_' .  $original_filename;
-
-					//Hier wird sortiert ob während des Upload ein FEhlercode generiert wird oder nicht. Wenn der Upload der Datei ohne fehler läuft ist der error wert null
-					if ($upload_ready[$i]['error'] == null)
+					if ($upload_ready[$i]['error'] == '' && !empty($upload_ready[$i]['name']))
 					{
-						/*
-						* Ab dieser Stelle sind die Prüfungen die automatisch während des Uploads ausgeführt werden
-						* abgeschlossen. Darum Bauen wir hier nachfolgend eigene Prüfungen ein.
-						*/
+						$file = $this->sg_filespec->set_upload_ary($upload_ready[$i]);
+						$file->init_error();
 
-						/*
-						* Da unsere eigenen Prüfungen nicht mit der temp datei gehen (zumindest nicht alle) laden wir die im jeweils aktuellen durchlauf geladene datei
-						* in  ein temporäres verzeichnis.
-						*/
-
-
-
-
-						//Hier laden wir in das Remp Verzeichnis die Datei im Original hoch mit einem gehashten namen zwecks nachfolgenden prüfungen
-						move_uploaded_file($upload_ready[$i]['tmp_name'], $temp_dir . $hash_filename);
-
-						//Hier lesen wir einige daten aus der hochgeladenen datei. und prüfen damit ob bild ist und die abmessungen
-						list($width, $height, $type, $attr)	= getimagesize($temp_dir . $hash_filename);
-
-						if ($width > $this->max_width || $height > $this->max_height)
-						{
-							$check_error[]	= 'Das Bild ' . $original_filename . ' überschreitet die erlaubte Größe. Erlaubte Größe ist: ' . $this->max_width .'px Breit und ' . $this->max_height . 'px hoch. Das Bild wurde nicht hochgeladen';
-						}
-
-
-						//Hier erfolgt die Prüfung auf verbotenen conten. Falls jemand auf die idee kommen sollte eine script datei oder so als bild zu tarnen
+						//Hier setzen wir den verbotenen content fest
 						$forbiden = ['body', 'head', 'html', 'img', 'plaintext', 'a href', 'pre', 'script', 'table', 'title'];
-						$cont = file_get_contents($temp_dir . $hash_filename);
-						foreach ($forbiden as $row)
-						{
-							//var_dump($row);
-							if (str_contains(file_get_contents ($temp_dir . $hash_filename), $row))
-							{
-								$check[]	= 'content_error';
-							}
 
-							if (count($check) > 1)
-							{
-								$check_error[]	= 'Die Datei: ' . $original_filename . ' wurde nicht hochgeladen weil diese illegalen Code im Quellcode enthält.';
-							}
-							else
-							{
-								$check_error[] = '';
-							}
-						}
+						$this->sg_upload->set_disallowed_content($forbiden);
 
 						//Hier prüfen wir auf die erlaubten dateiendungen
-						$sg_png		= $this->config['sg_allowed_png'] == 1 ? IMAGETYPE_PNG : '';
-						$sg_jpg		= $this->config['sg_allowed_jpg'] == 1 ? IMAGETYPE_JPEG : '';
-						$sg_jpeg	= $this->config['sg_allowed_jpg'] == 1 ? IMAGETYPE_JPEG : '';
-						$sg_gif		= $this->config['sg_allowed_gif'] == 1 ? IMAGETYPE_GIF : '';
-						$sg_bmp		= $this->config['sg_allowed_bmp'] == 1 ? IMAGETYPE_BMP : '';
-						$sg_webp	= $this->config['sg_allowed_webp'] == 1 ? IMAGETYPE_WEBP : '';
-						$sg_avif	= $this->config['sg_allowed_avif'] == 1 ? IMAGETYPE_AVIF : '';
+						$sg_png		= $this->config['sg_allowed_png'] == 1 ? 'png' : '';
+						$sg_jpg		= $this->config['sg_allowed_jpg'] == 1 ? 'jpg' : '';
+						$sg_jpeg	= $this->config['sg_allowed_jpg'] == 1 ? 'jpeg' : '';
+						$sg_gif		= $this->config['sg_allowed_gif'] == 1 ? 'gif' : '';
+						$sg_bmp		= $this->config['sg_allowed_bmp'] == 1 ? 'bmp' : '';
+						$sg_webp	= $this->config['sg_allowed_webp'] == 1 ? 'webp' : '';
+						$sg_avif	= $this->config['sg_allowed_avif'] == 1 ? 'avif' : '';
 
 						$sg_allowed_img_formats = [$sg_png, $sg_jpg, $sg_jpeg, $sg_gif, $sg_bmp, $sg_webp, $sg_avif];
 
-						if (!in_array(exif_imagetype($temp_dir . $hash_filename), $sg_allowed_img_formats))
+						$this->sg_upload->set_allowed_extensions($sg_allowed_img_formats);
+
+						//wir setzen die größe der Datei fest
+						$this->sg_upload->set_max_filesize($this->allowed_filesize);
+
+						//Hier setzen wir die Minimale und Maximale Höhe bzw. Breite fest
+						$this->sg_upload->set_allowed_dimensions($this->min_width, $this->min_height, $this->max_width, $this->max_height);
+
+						$this->sg_upload->common_checks($file);
+
+
+
+						if (exif_imagetype($upload_ready[$i]['tmp_name']) === false)
 						{
-							$check_error[]	= 'Die Datei: ' . $original_filename . ' wurde nicht hochgeladen weil der Dateitype nicht erlaubt ist.';
+							$file->error[] = 'Illegaler inhalt ';
 						}
-					}
 
-					// hier müssen alle fehler abgearbeitet sein.
+						$error = $file->error;
 
-
-					//Hier prüfen wir ob die eigenen Prüfungen der aktuellen Datei einen Fehler aufweist oder nicht
-					if (count(array_unique($check_error)) === 1 || empty($check_error))
-					{
-						/*
-						* Nach dem die Vorherige Prüung fehlerfrei durchlaufen ist prüfen wir zu erst ob die Temporäre Datei vorhanden ist
-						* um diese dann zu verschieben.
-						*/
-						if (file_exists($temp_dir . $hash_filename))
+						if (empty($file->error))
 						{
-							$from		= $this->root_path . 'images/gallery/temp/' . $hash_filename;
-							$to			= $this->root_path . 'images/gallery/test/' . $original_filename;
+							$from		= $upload_ready[$i]['tmp_name'];
+							$to			= $this->root_path . 'images/gallery/test/' . $upload_ready[$i]['name'];
 							//Hier prüfen wir ob der Dateiname im Verzeichnis schon exisitert. Andernfalls wird der upload abgebrochen
 							if (!file_exists($to))
 							{
@@ -292,22 +246,20 @@ class galtest
 							}
 							else
 							{
-								unlink($temp_dir . $hash_filename);
-								$final_file_exist = 'Die Datei: ' . $original_filename . ' wurde nicht Hochgeladen, da schon eine Datei mit dem gleichen namen vorhanden ist.';
+								//Wir prüfen sicherheitshalber nochmal ob die temp datei wirklich nicht mehr existiert
+								if (file_exists($upload_ready[$i]['tmp_name']))
+								{
+									unlink($upload_ready[$i]['tmp_name']);
+								}
+								$ready[] = 'Die Datei: ' . $upload_ready[$i]['name'] . ' wurde nicht hochgeladen hochgeladen. Da diese schon vorhanden ist.	';
 							}
 						}
-					}
-					else
-					{
-						$message_not_uploaded = 'Die Datei : ' . $original_filename . ' wurde nicht hochgeladen. Diese Datei enthält eine nicht erlaubte Dateiendung!';
-
-						unlink($temp_dir . $hash_filename);
 					}
 				}
 			}
 			else
 			{
-				$check_error[] = 'Fehler: Zuviele Dateien ausgewählt. Maximal erlaubte anzahl an gleichzeitig hochzuladendenen Dateien: ' . $this->allowed_total . '<br>';
+				$error[] = 'Fehler: Zuviele Dateien ausgewählt. Maximal erlaubte anzahl an gleichzeitig hochzuladendenen Dateien: ' . $this->allowed_total . '<br>';
 			}
 		}
 
@@ -316,19 +268,7 @@ class galtest
 			'0' => '<br>',
 		];
 
-		$messages_step1 = array_filter(array_merge($check_error, $breakarray, $ready), function($wert)
-		{
-			// oder return (bool)$wert; um 0 ebenfalls zu entfernen
-			return $wert !== null;
-		});
-
-		$messages = array_filter($messages_step1);
-
-		if ($this->request->is_set_post('del_temp_files'))
-		{
-			$this->sg_filemanager->remove_all_files_form_directory('temp');
-			$messages[] = 'Alle Dateien im Temporären Upload verzeichnis wurden gelöscht';
-		}
+		$messages = array_merge($error, $breakarray, $ready);
 
 		if ($this->request->is_set_post('del_final_files'))
 		{
@@ -347,42 +287,6 @@ class galtest
 		$page	= 'test.html';
 
 		return $this->helper->render($page);
-	}
-
-	public function sg_assign_internal_error($errorlevel, $filename)
-	{
-		switch ($errorlevel)
-		{
-			case UPLOAD_ERR_INI_SIZE:
-				$error	= '(Server Meldung) Die Datei: ' . $filename . ' wurde nicht hochgeladen. Diese Datei überschreitet die erlaubte Dateigröße von maximal: ' . $this->allowed_filesize;
-			break;
-
-			case UPLOAD_ERR_FORM_SIZE:
-				$error	= '(Server Meldung) Die Datei: ' . $filename . ' wurde nicht hochgeladen. Diese Datei überschreitet die erlaubte Dateigröße von maximal: ' . $this->allowed_filesize;
-			break;
-
-			case UPLOAD_ERR_PARTIAL:
-				$error	= '(Server Meldung) Fehler: Die Datei: ' . $filename . ' wurde nicht komplett hochgeladen (teilweise). Dies kann verschiedene Gründe haben z.B. Server Zeitlimits oder verbindungsprobleme während des Uploads.';
-			break;
-
-			case UPLOAD_ERR_NO_FILE:
-				$error	= '(Server Meldung) Fehler: Keine Datei Ausgewählt.';
-			break;
-
-			case UPLOAD_ERR_NO_TMP_DIR:
-				$error	= '(Server Meldung) Fehler: In der php.ini wurde kein Temporäres Verzeichnis angegeben.';
-			break;
-
-			case UPLOAD_ERR_CANT_WRITE:
-				$error	= '(Server Meldung) Es ist ein Problem mit den Dateiberechtigungen des Speicherorts aufgetreten. Bitte prüfen ob Verzeichnis beschreibbar ist.';
-			break;
-
-			case UPLOAD_ERR_EXTENSION:
-				$error	= '(Server Meldung) Der Upload Vorgang wurde aufgrund Konfigurationseinstellungen abgebrochen. Ursache können sein z.B. eine PHP-Erweiterung hat den Datei-Upload gestoppt oder spezielle Einstellungen die das hochladen bestimmter dateien verhindern.';
-			break;
-		}
-
-		return !empty($error) ? $error : null;
 	}
 
 	public function test_redirect()
