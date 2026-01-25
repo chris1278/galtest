@@ -23,6 +23,7 @@ class galtest
 	protected $files_factory;
 	protected $filesystem;
 	protected $php_ini;
+	protected $files_upload;
 
 
 	public function __construct(
@@ -36,7 +37,8 @@ class galtest
 		$sg_filemanager,
 		\phpbb\files\factory $files_factory,
 		\phpbb\filesystem\filesystem_interface $filesystem,
-		$php_ini
+		$php_ini,
+		\phpbb\files\upload $files_upload,
 
 	)
 	{
@@ -50,7 +52,7 @@ class galtest
 		$this->sg_filemanager	= $sg_filemanager;
 		$this->files_factory	= $files_factory;
 		$this->filesystem		= $filesystem;
-
+		$this->files_upload		= $files_upload;
 		$this->php_ini			= $php_ini;
 
 	}
@@ -88,7 +90,7 @@ class galtest
 		$this->max_width 		= $this->config['sg_max_width']; // Maximale erlaubte Breite
 		$this->min_height		= $this->config['sg_min_height'];
 		$this->max_height 		= $this->config['sg_max_height']; // Maximale erlaubte Höhe
-		$this->sg_upload		= $this->files_factory->get('upload');
+
 		$this->sg_filespec		= $this->files_factory->get('filespec');
 
 		if (!is_dir($this->root_path . 'images/gallery/test'))
@@ -170,7 +172,7 @@ class galtest
 			if ($file_count < $this->allowed_total)
 			{
 				//hier setzen wir den error prefix
-				$this->sg_upload->set_error_prefix('SG_ERROR_');
+				$this->files_upload->set_error_prefix('SG_ERROR_');
 
 				//Hier setzen wir bei jedem durchlauf eine von den Dateien in ein Array um es abzuarbeiten und wir zählen für den eintrag einfach +1 hoch beginnend bei 0
 				for ($i = 0; $i < $file_count; $i++)
@@ -189,7 +191,7 @@ class galtest
 					* Es werden da einfach nur die Standardwerte geprüft die php während des uploads in den error teil des file arrays schreibt
 					* Anhand der Zahlen wird eine entsprechende meldung ausgegeben.
 					*/
-					$error[]	=  'Servermeldung: ' . $this->sg_upload->assign_internal_error($uploads['error'][$i]);
+					$error[]	=  'Servermeldung: ' . $this->files_upload->assign_internal_error($uploads['error'][$i]);
 
 
 					if ($upload_ready[$i]['error'] == '' && !empty($upload_ready[$i]['name']))
@@ -200,7 +202,7 @@ class galtest
 						//Hier setzen wir den verbotenen content fest
 						$forbiden = ['body', 'head', 'html', 'img', 'plaintext', 'a href', 'pre', 'script', 'table', 'title'];
 
-						$this->sg_upload->set_disallowed_content($forbiden);
+						$this->files_upload->set_disallowed_content($forbiden);
 
 						//Hier prüfen wir auf die erlaubten dateiendungen
 						$sg_png		= $this->config['sg_allowed_png'] == 1 ? 'png' : '';
@@ -213,21 +215,33 @@ class galtest
 
 						$sg_allowed_img_formats = [$sg_png, $sg_jpg, $sg_jpeg, $sg_gif, $sg_bmp, $sg_webp, $sg_avif];
 
-						$this->sg_upload->set_allowed_extensions($sg_allowed_img_formats);
+						$this->files_upload->set_allowed_extensions($sg_allowed_img_formats);
 
 						//wir setzen die größe der Datei fest
-						$this->sg_upload->set_max_filesize($this->allowed_filesize);
+						$this->files_upload->set_max_filesize($this->allowed_filesize);
 
-						//Hier setzen wir die Minimale und Maximale Höhe bzw. Breite fest
-						$this->sg_upload->set_allowed_dimensions($this->min_width, $this->min_height, $this->max_width, $this->max_height);
-
-						$this->sg_upload->common_checks($file);
-
-
-
+						//hier prüfen wir mal ob es sich auch um eine echte bilddatei
 						if (exif_imagetype($upload_ready[$i]['tmp_name']) === false)
 						{
 							$file->error[] = 'Illegaler inhalt ';
+						}
+						else
+						{
+							//wir lesen die breite und die höhe ein array ein.
+							$meta_info = [
+								'width'		=>	getimagesize($upload_ready[$i]['tmp_name'])['0'],
+								'height'	=>	getimagesize($upload_ready[$i]['tmp_name'])['1'],
+							];
+
+							//Hier prüfen wir ob die wert entsprechen andernfalls fehlermeldung
+							if(
+								$meta_info['width'] > $this->max_width ||
+								$meta_info['height'] > $this->max_height ||
+								$meta_info['width'] < $this->min_width ||
+								$meta_info['height'] < $this->min_height)
+							{
+									$file->error[] = 'Die Datei: ' . $upload_ready[$i]['name'] . ' wurde nicht hochgeladen hochgeladen. Das Bild entspricht nicht den Vorgegebenen Masse bxh' ;
+							}
 						}
 
 						$error = $file->error;
@@ -280,7 +294,6 @@ class galtest
 			//hier geben wir die Maximale dateigrösse an entweder im acp erlaubt maximal jedoch die php.ini wert
 			'MAX_FILE_SIZE'				=> $this->allowed_filesize,
 			'TEST' 						=> !empty($messages) ? implode('<br>', $messages) : 'Keine Meldung Vorhanden!',
-			'INDEX_TEMP_DIR'			=> implode('<br>', scandir($this->root_path . 'images/gallery/temp')),
 			'INDEX_FINAL_DIR'			=> implode('<br>', scandir($this->root_path . 'images/gallery/test')),
 		]);
 
