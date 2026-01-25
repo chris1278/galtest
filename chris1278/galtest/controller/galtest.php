@@ -278,7 +278,7 @@ class galtest
 
 		$this->template->assign_vars([
 			//hier geben wir die Maximale dateigrösse an entweder im acp erlaubt maximal jedoch die php.ini wert
-			'MAX_FILE_SIZE'				=> '30000000', //$this->allowed_filesize,
+			'MAX_FILE_SIZE'				=> $this->allowed_filesize,
 			'TEST' 						=> !empty($messages) ? implode('<br>', $messages) : 'Keine Meldung Vorhanden!',
 			'INDEX_TEMP_DIR'			=> implode('<br>', scandir($this->root_path . 'images/gallery/temp')),
 			'INDEX_FINAL_DIR'			=> implode('<br>', scandir($this->root_path . 'images/gallery/test')),
