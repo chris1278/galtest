@@ -21,5 +21,6 @@ services:
             - '@files.factory'
             - '@filesystem'
             - '@php_ini'
-            - '@plupload'
+            - '@files.upload'
+
           
